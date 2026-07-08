@@ -1,0 +1,55 @@
+#deployment and service file together in one yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+  labels:
+    app: myapp
+spec:
+  replicas: 1
+  selector: 
+    matchLabels: 
+      app:  myapp
+  template: 
+    metadata:
+      labels: 
+        app:  myapp
+    spec:
+      containers:
+      - name:  my-app 
+        image: nanajanashia/k8s-demo-app:v1.0
+        ports:
+        - containerPort: 3000
+        env:
+         - name: USER_NAME
+           valueFrom:
+              secretKeyRef:
+                name: mongo-secret
+                key: mongo-username
+         - name: USER_PWD
+           valueFrom:
+              secretKeyRef:
+                name: mongo-secret
+                key: mongo-password
+         - name: DB_URL
+           valueFrom:
+              configMapKeyRef:
+                name: mongo-config
+                key: mongo-url
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-service 
+spec:
+  type: NodePort #now this is the new spec variabel you add to service when you need to expose a port that can be accesd by your browse(basically an external port), this has ClusterIP as a default value which is internal port 
+  selector:
+    app: myapp 
+  ports:
+    - protocol: TCP
+      port: 9090
+      targetPort: 3000 
+      nodePort: 30000 #so in k8 the node port has the fixed range which from 30000-32767 in between these port you can use any for nodePort
+      
+

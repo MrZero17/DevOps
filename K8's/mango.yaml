@@ -1,0 +1,51 @@
+#deployment and service file together in one yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-deployment
+  labels:
+    app: mongo
+spec:
+  replicas: 1
+  selector: 
+    matchLabels: #so the whole selector part is used to tell deployment that search for the pod named like below line for e.g.mongo in our case, so now we are telling the deployment to manage any pod that has name(template.app=mongo) mongo 
+      app: mongo
+  template: #so this is the blue print for the pod within the deployment blueprint 
+    metadata:
+      labels: #Labels are are key/value pairs that are attached to k8s resources, this are just additional identifiers which are meaning ful to the user 
+        app: mongo
+    spec:
+      containers: 
+      - name: mongodb 
+        image: mongo:5.0
+        ports:
+        - containerPort: 27017
+        env:        
+        - name: MONGO_INITDB_ROOT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mongo-secret
+              key: mongo-username
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          valueFrom: 
+              secretKeyRef:
+                name: mongo-secret
+                key: mongo-password
+            
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-service #this should match the service name in the @mongo-config.yaml (mongo-url:mango-service)
+spec:
+  selector:
+    app: mongo #should contain the same name as pod that needs this service like in our case this service should be attached to the mongo pods
+  ports:
+    - protocol: TCP
+      port: 27017
+      targetPort: 27017 #should be same as the container port as this service will forward the request to that pod/container 
+
+
+
+#so the env you see in the deployment inside templates we use to pass the enviorment variables that are used by the container now insde that you migh see tags like valueFrom(this is used to get the value from specific component of k8s in this case secret),secretKeyRef(this is used to point to the secret component and from that which key we need basicaly the key inside the data part of secret),name(it is the name of the secret we trying to reach),key(the key name from the data part of that secret which will be the value for out env variable)
